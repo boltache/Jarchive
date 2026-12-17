@@ -66,13 +66,14 @@ time{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* bottom sheet */
 dialog{padding:0;border:0;background:var(--bg);color:var(--ink);width:100%;max-width:560px;
   max-height:88vh;margin:auto auto 0;border-radius:22px 22px 0 0;overflow:auto}
-#lb{overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+#lb{overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;will-change:transform}
+#lb .grab{width:36px;height:4px;border-radius:999px;background:var(--line);margin:0 auto 14px}
 dialog[open]{animation:up .2s ease-out}
 dialog::backdrop{background:rgba(0,0,0,.4)}
 @keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 @media (min-width:700px){dialog{margin:auto;border-radius:22px}}
 @media (prefers-reduced-motion:reduce){dialog[open]{animation:none}}
-.sheet{padding:20px 20px calc(env(safe-area-inset-bottom,0px) + 24px)}
+.sheet{padding:14px 20px calc(env(safe-area-inset-bottom,0px) + 24px)}
 .sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
 .sheet-head h2{margin:0;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
 .cur{display:grid;grid-template-columns:63px minmax(0,1fr) auto;gap:16px;align-items:center;
@@ -151,9 +152,9 @@ textarea{width:100%;height:220px;padding:12px;border:1px solid var(--line);borde
 
 <dialog id="lb" aria-labelledby="lbTitle">
   <div class="sheet">
+    <div class="grab" aria-hidden="true"></div>
     <div class="sheet-head">
       <h2 id="lbTitle">Leaderboard</h2>
-      <button class="close" id="closeLb">닫기</button>
     </div>
     <ol id="lbList" style="list-style:none;margin:0;padding:0"></ol>
   </div>
@@ -533,29 +534,137 @@ $('#close').addEventListener('click', () => dlg.close());
 dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); });
 
 /* ───────── 리더보드 ───────── */
+const DRAG_CLOSE_PX = 110;
 function leaderboard() {
   const st = {};
   Object.values(data).sort((a, b) => a.ym.localeCompare(b.ym)).forEach(e => {
     String(e.artist || '').split(',').map(x => x.trim()).filter(Boolean).forEach(n => {
       const k = n.toLowerCase().replace(/\s+/g, ' ');
       const o = st[k] || (st[k] = { name: n, count: 0, last: '' });
-      o.count++; o.last = e.ym; o.name = n;   // 오래된 순으로 돌기 때문에 마지막 값이 가장 최근
+      o.count++; o.last = e.ym; o.name = n;
     });
   });
   return Object.values(st).filter(o => o.count >= 2)
     .sort((a, b) => b.count - a.count || b.last.localeCompare(a.last));
 }
 const lb = $('#lb');
-$('#lbOpen').addEventListener('click', () => {
+let lbPushed = false;
+let closingByPop = false;
+
+function resetLbDrag() {
+  lb.style.transition = '';
+  lb.style.transform = '';
+}
+
+function openLb() {
   const rows = leaderboard();
   $('#lbList').innerHTML = rows.length
     ? rows.map((o, i) => `<li class="lb-row${i < 3 ? ' top3' : ''}"><span class="lb-rank">${i + 1}</span>
         <span class="lb-name">${esc(o.name)}</span><span class="lb-count">${o.count}회</span></li>`).join('')
     : '<li class="note">2회 이상 올라간 가수가 아직 없어요.</li>';
+  resetLbDrag();
   lb.showModal();
+  lb.scrollTop = 0;
+  if (!lbPushed) {
+    history.pushState({ lb: true }, '');
+    lbPushed = true;
+  }
+}
+
+function closeLb(fromPop = false) {
+  if (!lb.open) {
+    lbPushed = false;
+    resetLbDrag();
+    return;
+  }
+  const shouldPop = lbPushed && !fromPop;
+  lbPushed = false;
+  resetLbDrag();
+  lb.close();
+  if (shouldPop) {
+    closingByPop = true;
+    history.back();
+  }
+}
+
+$('#lbOpen').addEventListener('click', openLb);
+lb.addEventListener('click', ev => { if (ev.target === lb) closeLb(false); });
+lb.addEventListener('cancel', ev => {
+  ev.preventDefault();
+  closeLb(false);
 });
-$('#closeLb').addEventListener('click', () => lb.close());
-lb.addEventListener('click', ev => { if (ev.target === lb) lb.close(); });
+
+addEventListener('popstate', () => {
+  if (closingByPop) {
+    closingByPop = false;
+    return;
+  }
+  if (lb.open) {
+    closeLb(true);
+  }
+});
+
+let dragStartY = null;
+let pulling = false;
+let dragDy = 0;
+
+lb.addEventListener('touchstart', ev => {
+  if (!lb.open || ev.touches.length !== 1) return;
+  if (lb.scrollTop <= 0) {
+    dragStartY = ev.touches[0].clientY;
+    pulling = false;
+    dragDy = 0;
+    lb.style.transition = 'none';
+  } else {
+    dragStartY = null;
+  }
+}, { passive: true });
+
+lb.addEventListener('touchmove', ev => {
+  if (dragStartY === null || ev.touches.length !== 1) return;
+  const dy = ev.touches[0].clientY - dragStartY;
+  if (!pulling) {
+    if (dy > 0 && lb.scrollTop <= 0) {
+      pulling = true;
+    } else {
+      if (lb.scrollTop > 0) dragStartY = null;
+      return;
+    }
+  }
+  if (dy > 0) {
+    dragDy = dy;
+    lb.style.transform = `translateY(${dy}px)`;
+    if (ev.cancelable) ev.preventDefault();
+  } else {
+    dragDy = 0;
+    lb.style.transform = '';
+  }
+}, { passive: false });
+
+function endLbDrag() {
+  if (dragStartY === null) return;
+  const dy = dragDy;
+  const wasPulling = pulling;
+  dragStartY = null;
+  pulling = false;
+  dragDy = 0;
+  if (!wasPulling) {
+    resetLbDrag();
+    return;
+  }
+  if (dy >= DRAG_CLOSE_PX) {
+    lb.style.transition = 'transform .16s ease-out';
+    lb.style.transform = 'translateY(100%)';
+    setTimeout(() => closeLb(false), 150);
+  } else {
+    lb.style.transition = 'transform .2s ease-out';
+    lb.style.transform = 'translateY(0)';
+    setTimeout(() => { if (!pulling) resetLbDrag(); }, 200);
+  }
+}
+
+lb.addEventListener('touchend', endLbDrag, { passive: true });
+lb.addEventListener('touchcancel', endLbDrag, { passive: true });
 
 
 const syncTop = () => document.documentElement.style.setProperty('--top', $('.top').offsetHeight + 'px');
