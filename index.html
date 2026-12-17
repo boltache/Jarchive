@@ -1,4 +1,3 @@
-html
 <!doctype html>
 <html lang="ko">
 <head>
@@ -63,7 +62,6 @@ time{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .row:hover .t b{color:var(--accent)}
 .row.empty:hover .art.add{border-color:var(--accent);color:var(--accent)}
 
-
 /* bottom sheet */
 dialog{padding:0;border:0;background:var(--bg);color:var(--ink);width:100%;max-width:560px;
   max-height:88vh;margin:auto auto 0;border-radius:22px 22px 0 0;overflow:auto}
@@ -85,10 +83,6 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
 .field input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:12px;
   background:var(--tile);font-size:16px}
 .field input:focus{outline:2px solid var(--accent);outline-offset:0}
-.inline-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;margin-top:12px}
-.inline-btn{padding:13px 16px;border-radius:12px;background:var(--tile);color:var(--ink);
-  font-size:14px;font-weight:600;white-space:nowrap;border:1px solid var(--line)}
-.inline-btn:hover{border-color:var(--accent);color:var(--accent)}
 .acts{display:flex;gap:14px;align-items:center}
 .edit{color:var(--accent);font-size:14px}
 #pickArt{margin-bottom:14px}
@@ -108,8 +102,6 @@ details .field{margin-top:12px}
   background:var(--accent);color:var(--on-accent);font-weight:600;text-align:center}
 .btn.ghost{background:var(--tile);color:var(--ink)}
 .close{color:var(--sub);font-size:15px}
-textarea{width:100%;height:220px;padding:12px;border:1px solid var(--line);border-radius:12px;
-  background:var(--tile);color:var(--ink);font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
 .hint{margin:0 0 12px;color:var(--sub);font-size:14px}
 </style>
 </head>
@@ -120,7 +112,6 @@ textarea{width:100%;height:220px;padding:12px;border:1px solid var(--line);borde
     <nav class="years" id="years" aria-label="연도"></nav>
   </header>
   <div id="list"></div>
-
 </main>
 
 <dialog id="dlg" aria-labelledby="dTitle">
@@ -134,31 +125,24 @@ textarea{width:100%;height:220px;padding:12px;border:1px solid var(--line);borde
       <div id="pickArt"></div>
       <label class="field"><span>곡 이름</span><input id="pt" autocomplete="off"></label>
       <label class="field"><span>가수</span><input id="pa" autocomplete="off"></label>
-      <label class="field"><span>가수 동기화 (선택)</span><input id="psync" autocomplete="off"></label>
+      <label class="field"><span>가수 동기화 (선택 · 기존 가수명)</span><input id="psync" autocomplete="off" placeholder="예: 골든도넛 (feat. 포함)"></label>
       <button class="btn" id="pickSave">저장</button>
       <button class="btn ghost" id="pickBack">다시 검색</button>
     </div>
     <div id="searchArea">
-    <label class="field">
-      <span id="qLabel">곡 이름이나 가수로 검색</span>
-      <input id="q" type="search" autocomplete="off">
-    </label>
-    <div class="inline-row">
-      <label class="field" style="margin:0">
-        <span>Apple 앨범·트랙 ID로 조회 (선택)</span>
-        <input id="idLookupIn" inputmode="numeric" autocomplete="off">
+      <label class="field">
+        <span id="qLabel">곡 이름, 가수 또는 Apple ID로 검색</span>
+        <input id="q" type="search" autocomplete="off" placeholder="예: 편한가봐, 윤하, 1077608521">
       </label>
-      <button type="button" class="inline-btn" id="idLookupBtn">ID 조회</button>
-    </div>
-    <ul id="results" aria-live="polite"></ul>
-    <details id="manual">
-      <summary>찾는 곡이 없나요? 직접 입력</summary>
-      <label class="field"><span>곡 이름</span><input id="mt" autocomplete="off"></label>
-      <label class="field"><span>가수</span><input id="ma" autocomplete="off"></label>
-      <label class="field"><span>가수 동기화 (선택)</span><input id="msync" autocomplete="off"></label>
-      <label class="field"><span>이미지 주소 (선택)</span><input id="mi" inputmode="url" autocomplete="off"></label>
-      <button class="btn" id="saveManual">저장</button>
-    </details>
+      <ul id="results" aria-live="polite"></ul>
+      <details id="manual">
+        <summary>찾는 곡이 없나요? 직접 입력</summary>
+        <label class="field"><span>곡 이름</span><input id="mt" autocomplete="off"></label>
+        <label class="field"><span>가수</span><input id="ma" autocomplete="off"></label>
+        <label class="field"><span>가수 동기화 (선택 · 기존 가수명)</span><input id="msync" autocomplete="off" placeholder="예: 골든도넛 (feat. 포함)"></label>
+        <label class="field"><span>이미지 주소 (선택)</span><input id="mi" inputmode="url" autocomplete="off" placeholder="https://"></label>
+        <button class="btn" id="saveManual">저장</button>
+      </details>
     </div>
     <p class="hint" id="saveMsg" role="status" style="margin:12px 0 0"></p>
   </div>
@@ -191,13 +175,7 @@ textarea{width:100%;height:220px;padding:12px;border:1px solid var(--line);borde
 </dialog>
 
 <script>
-/* ───────── 데이터 ─────────
-   곡 목록은 저장소의 data.json 에 저장됩니다. (한 달에 한 줄)
-   예: {"ym":"2026-07","title":"Love Sun","artist":"골든도넛","art":"https://..."}
-   아래 SEED 는 data.json 을 읽지 못할 때 쓰는 예비 데이터이며, 비워둬도 됩니다. */
-const SEED = [
-];
-
+const SEED = [];
 const START_YEAR = 2016;
 
 const $ = s => document.querySelector(s);
@@ -207,11 +185,9 @@ const ymLabel = ym => { const [y, m] = ym.split('-'); return `${y}. ${m}.`; };
 const first = t => [...String(t || '?')][0];
 
 const data = {};
-
 let year = START_YEAR;
 let cur = null;
 
-/* 곡이 들어 있는 마지막 달의 다음 달까지만 보여줍니다. (곡이 하나도 없으면 첫 달만) */
 function nextYm(ym) {
   let [y, m] = ym.split('-').map(Number);
   if (++m > 12) { m = 1; y++; }
@@ -259,7 +235,6 @@ function render() {
   hookImgs($('#list'));
 }
 
-/* 연도 탭 ↔ 스크롤 연동 */
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function goYear(y, smooth) {
   $(`#list [data-y="${y}"]`)?.scrollIntoView({ behavior: smooth && !reduceMotion ? 'smooth' : 'auto', block: 'start' });
@@ -392,10 +367,8 @@ function buildUpdatedMap(baseMap, ym, newEntry, syncFrom) {
   return map;
 }
 
-/* ───────── GitHub 저장 ─────────
-   곡을 추가·삭제하면 저장소의 data.json 에 바로 반영(커밋)됩니다.
-   저장소는 접속 주소(계정.github.io/저장소/)에서 자동으로 알아냅니다. */
-const REPO_OVERRIDE = '';   // 자동 인식이 안 될 때만: 'owner/repo'
+/* ───────── GitHub 저장 ───────── */
+const REPO_OVERRIDE = '';
 const DATA_PATH = 'data.json';
 const GH_REPO = (() => {
   if (REPO_OVERRIDE) return REPO_OVERRIDE;
@@ -458,7 +431,7 @@ async function loadData() {
   (list || SEED).forEach(e => { data[e.ym] = e; });
 }
 
-/* 토큰 입력 (이 기기에 한 번만) */
+/* 토큰 입력 */
 const pw = $('#pw');
 let after = null;
 function ask(fn) {
@@ -490,14 +463,13 @@ $('#pwIn').addEventListener('keydown', ev => { if (ev.key === 'Enter') tryPw(); 
 $('#closePw').addEventListener('click', () => pw.close());
 pw.addEventListener('click', ev => { if (ev.target === pw) pw.close(); });
 
-
 $('#list').addEventListener('click', ev => {
   const b = ev.target.closest('[data-ym]'); if (b) openDlg(b.dataset.ym);
 });
 
-/* ───────── 곡 선택 창 ───────── */
+/* ───────── 곡 선택 및 통합 검색/ID 조회 ───────── */
 const dlg = $('#dlg'), q = $('#q'), results = $('#results'), manual = $('#manual');
-let cands = [], timer, ctrl;
+let cands = [], timer;
 
 let pickArt = '';
 function showPick(title, artist, art) {
@@ -522,8 +494,8 @@ function openDlg(ym) {
     ? `<div class="cur">${tile(e)}<div class="t"><b>${esc(e.title)}</b><span>${esc(e.artist)}</span></div>
        <div class="acts"><button class="edit" id="edit">수정</button><button class="del" id="del">삭제</button></div></div>` : '';
   hookImgs($('#current'));
-  $('#qLabel').textContent = e ? '다른 곡으로 바꾸기' : '곡 이름이나 가수로 검색';
-  q.value = ''; $('#idLookupIn').value = ''; results.innerHTML = ''; cands = [];
+  $('#qLabel').textContent = e ? '다른 곡으로 바꾸기 (제목·가수·Apple ID)' : '곡 이름, 가수 또는 Apple ID로 검색';
+  q.value = ''; results.innerHTML = ''; cands = [];
   $('#saveMsg').textContent = '';
   manual.open = false;
   $('#mt').value = $('#ma').value = $('#msync').value = $('#mi').value = '';
@@ -531,12 +503,27 @@ function openDlg(ym) {
   if (!e) q.focus();
 }
 
+function extractLookupId(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (/^\d+$/.test(s)) return s;
+  const appleUrlMatch = s.match(/music\.apple\.com\/[^?#]+\/(\d{5,})(?:[/?#]|$)/i);
+  if (appleUrlMatch) return appleUrlMatch[1];
+  const queryIdMatch = s.match(/[?&]i=(\d{5,})/i);
+  if (queryIdMatch) return queryIdMatch[1];
+  return '';
+}
+
 q.addEventListener('input', () => {
   clearTimeout(timer);
   const v = q.value.trim();
   if (!v) { searchId++; results.innerHTML = ''; cands = []; return; }
-  results.innerHTML = '<li class="note">검색 중…</li>';
-  timer = setTimeout(() => search(v), 300);
+  const lookupId = extractLookupId(v);
+  results.innerHTML = `<li class="note">${lookupId ? 'ID 조회 중…' : '검색 중…'}</li>`;
+  timer = setTimeout(() => {
+    if (lookupId) lookupById(lookupId);
+    else search(v);
+  }, 300);
 });
 
 let jsonpSeq = 0, searchId = 0;
@@ -561,18 +548,8 @@ const SOURCES = [
       .then(j => (j.data || []).map(r => ({ title: r.title, artist: (r.artist && r.artist.name) || '', album: (r.album && r.album.title) || '', art: (r.album && (r.album.cover_big || r.album.cover_medium)) || '' }))) }
 ];
 
-async function lookupById() {
-  const raw = ($('#idLookupIn').value || '').trim();
-  const match = raw.match(/\d+/);
-  const id = match ? match[0] : '';
-  if (!id) {
-    $('#idLookupIn').focus();
-    results.innerHTML = '<li class="note">숫자 ID(앨범 ID 또는 트랙 ID)를 입력해 주세요.</li>';
-    return;
-  }
+async function lookupById(id) {
   const my = ++searchId;
-  results.innerHTML = '<li class="note">ID 조회 중…</li>';
-
   const countries = ['KR', 'US'];
   let tracks = [];
   for (const country of countries) {
@@ -596,7 +573,8 @@ async function lookupById() {
 
   if (my !== searchId) return;
   if (!tracks.length) {
-    results.innerHTML = `<li class="note">ID ${esc(id)} 조회 결과가 없어요.</li>`;
+    results.innerHTML = `<li class="note">ID ${esc(id)} 조회 결과가 없어요. 아래에서 직접 입력할 수 있어요.</li>`;
+    manual.open = true;
     return;
   }
   if (tracks.length === 1) {
@@ -606,14 +584,6 @@ async function lookupById() {
   }
   showCands(tracks, [`ID ${id}`], true);
 }
-
-$('#idLookupBtn').addEventListener('click', lookupById);
-$('#idLookupIn').addEventListener('keydown', ev => {
-  if (ev.key === 'Enter') {
-    ev.preventDefault();
-    lookupById();
-  }
-});
 
 function showCands(list, status, done) {
   cands = list;
@@ -841,7 +811,6 @@ function endLbDrag() {
 
 lb.addEventListener('touchend', endLbDrag, { passive: true });
 lb.addEventListener('touchcancel', endLbDrag, { passive: true });
-
 
 const syncTop = () => document.documentElement.style.setProperty('--top', $('.top').offsetHeight + 'px');
 new ResizeObserver(syncTop).observe($('.top'));
