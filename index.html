@@ -129,6 +129,7 @@ textarea{width:100%;height:220px;padding:12px;border:1px solid var(--line);borde
       <div id="pickArt"></div>
       <label class="field"><span>곡 이름</span><input id="pt" autocomplete="off"></label>
       <label class="field"><span>가수</span><input id="pa" autocomplete="off"></label>
+      <label class="field"><span>가수 동기화 (선택 · 기존 가수명)</span><input id="psync" autocomplete="off" placeholder="예: 골든도넛 (feat. 포함)"></label>
       <button class="btn" id="pickSave">저장</button>
       <button class="btn ghost" id="pickBack">다시 검색</button>
     </div>
@@ -142,6 +143,7 @@ textarea{width:100%;height:220px;padding:12px;border:1px solid var(--line);borde
       <summary>찾는 곡이 없나요? 직접 입력</summary>
       <label class="field"><span>곡 이름</span><input id="mt" autocomplete="off"></label>
       <label class="field"><span>가수</span><input id="ma" autocomplete="off"></label>
+      <label class="field"><span>가수 동기화 (선택 · 기존 가수명)</span><input id="msync" autocomplete="off" placeholder="예: 골든도넛 (feat. 포함)"></label>
       <label class="field"><span>이미지 주소 (선택)</span><input id="mi" inputmode="url" autocomplete="off" placeholder="https://"></label>
       <button class="btn" id="saveManual">저장</button>
     </details>
@@ -281,6 +283,105 @@ $('#years').addEventListener('click', ev => {
   const b = ev.target.closest('[data-y]'); if (!b) return;
   goYear(+b.dataset.y, true);
 });
+
+/* ───────── 가수 동기화 ───────── */
+const normArtist = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+function replaceFeatPart(part, target, replacement) {
+  const trimmed = String(part || '').trim();
+  if (!trimmed) return trimmed;
+
+  // 괄호 안 피처링: 예) "가수A (feat. 가수B & 가수C)" 또는 "(feat. 가수B)"
+  const parenMatch = trimmed.match(/^(.*?)\(([^()]*\b(?:feat\.?|ft\.?|featured)\b[^()]*)\)(.*)$/i);
+  if (parenMatch) {
+    const [, before, inside, after] = parenMatch;
+    const prefixMatch = inside.match(/^(\s*(?:feat\.?|ft\.?|featured)\.?\s*)(.+)$/i);
+    let nextInside = inside;
+    let insideChanged = false;
+    if (prefixMatch) {
+      const [, featPrefix, featArtists] = prefixMatch;
+      const featList = featArtists.split(/\s*(?:,|&|and|\/|\+)\s*/i).filter(Boolean);
+      const nextFeatList = featList.map(fa => {
+        if (normArtist(fa) === target) {
+          insideChanged = true;
+          return replacement;
+        }
+        return fa;
+      });
+      if (insideChanged) nextInside = featPrefix + nextFeatList.join(', ');
+    }
+    const nextBefore = normArtist(before) === target ? replacement : before;
+    const nextAfter = normArtist(after) === target ? replacement : after;
+    if (insideChanged || nextBefore !== before || nextAfter !== after) {
+      return `${nextBefore}(${nextInside})${nextAfter}`.trim();
+    }
+  }
+
+  // 괄호 없는 피처링: 예) "가수A feat. 가수B" 또는 "feat. 가수B"
+  const inlineMatch = trimmed.match(/^(.*?)(?:\s+|\b)(feat\.?|ft\.?|featured)\.?\s+(.+)$/i);
+  if (inlineMatch) {
+    const [, mainPart, featWord, featArtists] = inlineMatch;
+    const featList = featArtists.split(/\s*(?:,|&|and|\/|\+)\s*/i).filter(Boolean);
+    let featChanged = false;
+    const nextFeatList = featList.map(fa => {
+      if (normArtist(fa) === target) {
+        featChanged = true;
+        return replacement;
+      }
+      return fa;
+    });
+    const nextMain = normArtist(mainPart) === target ? replacement : mainPart;
+    if (featChanged || nextMain !== mainPart) {
+      const prefix = nextMain ? `${nextMain} ` : '';
+      return `${prefix}${featWord}. ${nextFeatList.join(', ')}`.trim();
+    }
+  }
+
+  if (normArtist(trimmed) === target) return replacement;
+  return trimmed;
+}
+
+function syncArtistName(artistStr, oldName, newName) {
+  const target = normArtist(oldName);
+  const replacement = String(newName || '').trim();
+  if (!target || !replacement || !artistStr) return artistStr;
+
+  const parts = String(artistStr).split(',').map(x => x.trim()).filter(Boolean);
+  let changed = false;
+  const nextParts = parts.map(part => {
+    const updated = replaceFeatPart(part, target, replacement);
+    if (updated !== part) changed = true;
+    return updated;
+  });
+
+  if (changed) return nextParts.join(', ');
+  const direct = replaceFeatPart(artistStr, target, replacement);
+  return direct !== artistStr ? direct : artistStr;
+}
+
+function buildUpdatedMap(baseMap, ym, newEntry, syncFrom) {
+  const map = { ...baseMap };
+  if (newEntry) {
+    map[ym] = { ...newEntry, ym };
+  } else {
+    delete map[ym];
+  }
+
+  const from = String(syncFrom || '').trim();
+  const to = String(newEntry?.artist || '').trim();
+  if (newEntry && from && to) {
+    Object.keys(map).forEach(k => {
+      const item = map[k];
+      if (!item) return;
+      const updatedArtist = syncArtistName(item.artist, from, to);
+      if (updatedArtist !== item.artist) {
+        map[k] = { ...item, artist: updatedArtist };
+      }
+    });
+  }
+  return map;
+}
+
 /* ───────── GitHub 저장 ─────────
    곡을 추가·삭제하면 저장소의 data.json 에 바로 반영(커밋)됩니다.
    저장소는 접속 주소(계정.github.io/저장소/)에서 자동으로 알아냅니다. */
@@ -314,16 +415,21 @@ async function fetchFile() {
   const j = await r.json();
   return { sha: j.sha, list: JSON.parse(fromB64(j.content) || '[]') };
 }
-async function commit(ym, e) {
+async function commitBatch(ym, newEntry, syncFrom = '') {
   for (let i = 0; i < 3; i++) {
     const { sha, list } = await fetchFile();
-    const map = {}; list.forEach(x => { map[x.ym] = x; });
-    if (e) map[ym] = e; else delete map[ym];
-    const out = Object.values(map).sort((a, b) => a.ym.localeCompare(b.ym));
-    const body = { message: e ? `${ym} ${e.title}` : `${ym} 삭제`, content: toB64(serialize(out)) };
+    const fileMap = {};
+    list.forEach(x => { fileMap[x.ym] = x; });
+    const nextMap = buildUpdatedMap(fileMap, ym, newEntry, syncFrom);
+    const out = Object.values(nextMap).sort((a, b) => a.ym.localeCompare(b.ym));
+    const syncNote = syncFrom && newEntry?.artist ? ` (동기화: ${syncFrom} -> ${newEntry.artist})` : '';
+    const body = {
+      message: newEntry ? `${ym} ${newEntry.title}${syncNote}` : `${ym} 삭제`,
+      content: toB64(serialize(out))
+    };
     if (sha) body.sha = sha;
     const r = await gh('contents/' + DATA_PATH, { method: 'PUT', body: JSON.stringify(body) });
-    if (r.ok) return;
+    if (r.ok) return nextMap;
     if (r.status === 409 || r.status === 422) continue;
     if (r.status === 401 || r.status === 403 || r.status === 404) throw authErr();
     throw new Error('GitHub ' + r.status);
@@ -386,7 +492,9 @@ let cands = [], timer, ctrl;
 let pickArt = '';
 function showPick(title, artist, art) {
   pickArt = art || '';
-  $('#pt').value = title || ''; $('#pa').value = artist || '';
+  $('#pt').value = title || '';
+  $('#pa').value = artist || '';
+  $('#psync').value = '';
   $('#pickArt').innerHTML = tile({ title: title || '?', art: pickArt });
   hookImgs($('#pickArt'));
   $('#saveMsg').textContent = '';
@@ -408,7 +516,7 @@ function openDlg(ym) {
   q.value = ''; results.innerHTML = ''; cands = [];
   $('#saveMsg').textContent = '';
   manual.open = false;
-  $('#mt').value = $('#ma').value = $('#mi').value = '';
+  $('#mt').value = $('#ma').value = $('#msync').value = $('#mi').value = '';
   dlg.showModal();
   if (!e) q.focus();
 }
@@ -489,18 +597,23 @@ results.addEventListener('click', ev => {
 });
 
 function savePick() {
-  const title = $('#pt').value.trim(), artist = $('#pa').value.trim();
+  const title = $('#pt').value.trim();
+  const artist = $('#pa').value.trim();
+  const syncFrom = $('#psync').value.trim();
   if (!title) { $('#pt').focus(); return; }
-  setEntry(cur, { ym: cur, title, artist, art: pickArt });
+  setEntry(cur, { ym: cur, title, artist, art: pickArt }, syncFrom);
 }
 $('#pickSave').addEventListener('click', savePick);
-['#pt', '#pa'].forEach(id => $(id).addEventListener('keydown', ev => { if (ev.key === 'Enter') savePick(); }));
+['#pt', '#pa', '#psync'].forEach(id => $(id).addEventListener('keydown', ev => { if (ev.key === 'Enter') savePick(); }));
 $('#pickBack').addEventListener('click', () => { hidePick(); q.focus(); });
 
 $('#saveManual').addEventListener('click', () => {
-  const title = $('#mt').value.trim(), artist = $('#ma').value.trim(), art = $('#mi').value.trim();
+  const title = $('#mt').value.trim();
+  const artist = $('#ma').value.trim();
+  const syncFrom = $('#msync').value.trim();
+  const art = $('#mi').value.trim();
   if (!title) { $('#mt').focus(); return; }
-  setEntry(cur, { ym: cur, title, artist, art });
+  setEntry(cur, { ym: cur, title, artist, art }, syncFrom);
 });
 
 $('#current').addEventListener('click', ev => {
@@ -509,14 +622,15 @@ $('#current').addEventListener('click', ev => {
 });
 
 let saving = false;
-function setEntry(ym, e) { ask(() => doSet(ym, e)); }
-async function doSet(ym, e) {
+function setEntry(ym, e, syncFrom = '') { ask(() => doSet(ym, e, syncFrom)); }
+async function doSet(ym, e, syncFrom = '') {
   if (saving) return;
   saving = true;
   const msg = $('#saveMsg');
   msg.textContent = '저장 중…';
+  let nextMap;
   try {
-    await commit(ym, e);
+    nextMap = await commitBatch(ym, e, syncFrom);
   } catch (err) {
     if (err.auth) setToken('');
     msg.textContent = err.name === 'TypeError' ? 'GitHub에 연결할 수 없어요.' : (err.message || '저장에 실패했어요.');
@@ -524,7 +638,8 @@ async function doSet(ym, e) {
     return;
   }
   saving = false;
-  if (e) data[ym] = e; else delete data[ym];
+  Object.keys(data).forEach(k => delete data[k]);
+  Object.assign(data, nextMap);
   msg.textContent = '';
   dlg.close();
   render();
