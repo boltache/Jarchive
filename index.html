@@ -534,7 +534,7 @@ $('#close').addEventListener('click', () => dlg.close());
 dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); });
 
 /* ───────── 리더보드 ───────── */
-const DRAG_CLOSE_PX = 180;
+const DRAG_CLOSE_PX = 240;
 function leaderboard() {
   const st = {};
   Object.values(data).sort((a, b) => a.ym.localeCompare(b.ym)).forEach(e => {
