@@ -26,7 +26,8 @@ input{font:inherit;color:inherit}
 ul{list-style:none;margin:0;padding:0}
 
 .wrap{max-width:640px;margin:0 auto;padding:0 20px 72px}
-h1{margin:0;padding:12px 0 2px;font-size:18px;font-weight:700;letter-spacing:-.02em}
+h1{margin:0;padding:12px 0 2px;font-size:18px;font-weight:700;letter-spacing:-.02em;
+cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .titlebar{display:flex;justify-content:space-between;align-items:center}
 .lb-btn{padding:10px 0 2px 14px;color:var(--ink);display:grid;place-items:center}
 .lb-btn svg{width:22px;height:22px;display:block}
@@ -84,7 +85,7 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
 @keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 @media (min-width:700px){dialog{margin:auto;border-radius:22px}}
 @media (prefers-reduced-motion:reduce){dialog[open]{animation:none}}
-.sheet{padding:14px 20px calc(env(safe-area-inset-bottom,0px) + 24px)}
+.sheet{padding:14px 20px calc(env(safe-area-inset-top,0px) + 24px)}
 .sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
 .sheet-head h2{margin:0;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
 .cur{display:grid;grid-template-columns:63px minmax(0,1fr) auto;gap:16px;align-items:center;
@@ -126,7 +127,7 @@ background:var(--accent);color:var(--on-accent);font-weight:600;text-align:cente
 <body>
 <main class="wrap">
 <header class="top">
-<div class="titlebar"><h1>J's Playlist</h1><button class="lb-btn" id="lbOpen" aria-label="Leaderboard"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2" y="14" width="6" height="7" rx="1"/><rect x="9" y="5" width="6" height="16" rx="1"/><rect x="16" y="11" width="6" height="10" rx="1"/></svg></button></div>
+<div class="titlebar"><h1 id="siteTitle">J's Playlist</h1><button class="lb-btn" id="lbOpen" aria-label="Leaderboard"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2" y="14" width="6" height="7" rx="1"/><rect x="9" y="5" width="6" height="16" rx="1"/><rect x="16" y="11" width="6" height="10" rx="1"/></svg></button></div>
 <nav class="years" id="years" aria-label="연도"></nav>
 </header>
 <div id="list"></div>
@@ -145,6 +146,7 @@ background:var(--accent);color:var(--on-accent);font-weight:600;text-align:cente
 <label class="field"><span>곡명</span><input id="pt" autocomplete="off"></label>
 <label class="field"><span>가수</span><input id="pa" autocomplete="off"></label>
 <label class="field"><span>이미지 주소 (선택)</span><input id="pi" inputmode="url" autocomplete="off"></label>
+<label class="field"><span>연결링크 (선택)</span><input id="pm" inputmode="url" autocomplete="off" placeholder="https://..."></label>
 <label class="field"><span>가수 동기화 (선택)</span><input id="psync" autocomplete="off"></label>
 <button class="btn" id="pickSave">저장</button>
 <button class="btn ghost" id="pickBack">다시 검색</button>
@@ -161,6 +163,7 @@ background:var(--accent);color:var(--on-accent);font-weight:600;text-align:cente
 <label class="field"><span>가수</span><input id="ma" autocomplete="off"></label>
 <label class="field"><span>가수 동기화 (선택)</span><input id="msync" autocomplete="off"></label>
 <label class="field"><span>이미지 주소 (선택)</span><input id="mi" inputmode="url" autocomplete="off"></label>
+<label class="field"><span>연결링크 (선택)</span><input id="mm" inputmode="url" autocomplete="off" placeholder="https://..."></label>
 <button class="btn" id="saveManual">저장</button>
 </details>
 </div>
@@ -207,6 +210,7 @@ background:var(--accent);color:var(--on-accent);font-weight:600;text-align:cente
 <script>
 const SEED = [];
 const START_YEAR = 2016;
+const PLAYLIST_URL = 'https://kko.to/2O0w7HAg4h';
 
 const $ = s => document.querySelector(s);
 const pad = n => String(n).padStart(2, '0');
@@ -214,12 +218,21 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const ymLabel = ym => { const [y, m] = ym.split('-'); return `${y}. ${m}.`; };
 const first = t => [...String(t || '?')][0];
 
-function melonUrl(e) {
+let titleLastTap = 0;
+$('#siteTitle').addEventListener('click', () => {
+  const now = Date.now();
+  if (now - titleLastTap > 400) { titleLastTap = now; return; }
+  titleLastTap = 0;
+  window.open(PLAYLIST_URL, '_blank', 'noopener,noreferrer');
+});
+
+function cleanLink(raw) {
+  return String(raw || '').trim();
+}
+
+function playUrl(e) {
   if (!e) return '';
-  if (e.melonUrl) return e.melonUrl;
-  if (e.melonId) return `https://www.melon.com/song/detail.htm?songId=${encodeURIComponent(e.melonId)}`;
-  const q = encodeURIComponent(`${e.artist || ''} ${e.title || ''}`.trim());
-  return `https://www.melon.com/search/total/index.htm?q=${q}&section=&mwkLogType=T`;
+  return cleanLink(e.link || e.melonUrl || '');
 }
 
 const data = {};
@@ -287,8 +300,9 @@ function hookImgs(root) {
 function rowHtml(ym) {
   const e = data[ym];
   const label = `${ymLabel(ym)} ${e ? e.title + ', ' + e.artist : '추가'}`;
-  const playBtn = e && e.title
-    ? `<a class="melon-play" href="${esc(melonUrl(e))}" target="_blank" rel="noopener noreferrer" aria-label="${esc(e.title)} 멜론에서 재생"><svg viewBox="0 0 12 14" fill="currentColor" aria-hidden="true"><path d="M1.5 1.1a.75.75 0 0 1 1.14-.64l8.6 5.4a.75.75 0 0 1 0 1.28l-8.6 5.4A.75.75 0 0 1 1.5 12.28V1.1Z"/></svg></a>`
+  const href = playUrl(e);
+  const playBtn = e && e.title && href
+    ? `<a class="melon-play" href="${esc(href)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(e.title)} 재생 링크 열기"><svg viewBox="0 0 12 14" fill="currentColor" aria-hidden="true"><path d="M1.5 1.1a.75.75 0 0 1 1.14-.64l8.6 5.4a.75.75 0 0 1 0 1.28l-8.6 5.4A.75.75 0 0 1 1.5 12.28V1.1Z"/></svg></a>`
     : '';
   return `<li><div class="row${e ? '' : ' empty'}">
     <button class="row-main" type="button" data-ym="${ym}" aria-label="${esc(label)}">
@@ -510,7 +524,7 @@ async function loadData() {
   if (!list) return false;
   const next = {};
   list.forEach(e => { next[e.ym] = e; });
-  const sig = m => Object.keys(m).sort().map(k => m[k].title + '|' + m[k].artist + '|' + m[k].art + '|' + (m[k].melonUrl || '') + '|' + (m[k].melonId || '')).join('\n');
+  const sig = m => Object.keys(m).sort().map(k => m[k].title + '|' + m[k].artist + '|' + m[k].art + '|' + playUrl(m[k])).join('\n');
   const changed = sig(next) !== sig(data);
   if (changed) { Object.keys(data).forEach(k => delete data[k]); Object.assign(data, next); }
   return changed;
@@ -617,12 +631,13 @@ const dlg = $('#dlg'), q = $('#q'), results = $('#results'), manual = $('#manual
 let cands = [], timer;
 
 let pickArt = '';
-function showPick(title, artist, art) {
+function showPick(title, artist, art, link = '') {
   pickArt = art || '';
   $('#pt').value = title || '';
   $('#pa').value = artist || '';
   $('#psync').value = '';
   $('#pi').value = pickArt;
+  $('#pm').value = link || '';
   $('#pickArt').innerHTML = tile({ title: title || '?', art: pickArt });
   hookImgs($('#pickArt'));
   $('#saveMsg').textContent = '';
@@ -649,11 +664,11 @@ function openDlg(ym) {
   $('#qLabel').textContent = chart
     ? (e ? '다른 곡으로 바꾸기 (내 리스트 먼저 검색)' : '곡명, 가수 (내 리스트 먼저 검색)')
     : (e ? '다른 곡으로 바꾸기 (곡명·가수·Apple ID)' : '곡명, 가수 또는 Apple ID로 검색');
-  ['#psync', '#msync'].forEach(id => { $(id).closest('.field').style.display = chart ? 'none' : ''; });
+  ['#psync', '#msync', '#pm', '#mm'].forEach(id => { $(id).closest('.field').style.display = chart ? 'none' : ''; });
   q.value = ''; results.innerHTML = ''; cands = [];
   $('#saveMsg').textContent = '';
   manual.open = false;
-  $('#mt').value = $('#ma').value = $('#msync').value = $('#mi').value = '';
+  $('#mt').value = $('#ma').value = $('#msync').value = $('#mi').value = $('#mm').value = '';
   dlg.showModal();
   if (!e) q.focus();
 }
@@ -734,7 +749,7 @@ async function lookupById(id) {
   }
   if (tracks.length === 1) {
     const only = tracks[0];
-    showPick(only.title, only.artist, only.art);
+    showPick(only.title, only.artist, only.art, '');
     return;
   }
   showCands(tracks, [`ID ${id}`], true);
@@ -801,8 +816,8 @@ function savePick() {
   const artist = $('#pa').value.trim();
   const syncFrom = $('#psync').value.trim();
   if (!title) { $('#pt').focus(); return; }
-  const prev = getEntry(cur);
-  setEntry(cur, { ym: cur, title, artist, art: imgUrl($('#pi').value), melonUrl: prev?.melonUrl || '', melonId: prev?.melonId || '' }, syncFrom);
+  const link = cleanLink($('#pm').value);
+  setEntry(cur, { ym: cur, title, artist, art: imgUrl($('#pi').value), link }, syncFrom);
 }
 $('#pickSave').addEventListener('click', savePick);
 $('#pi').addEventListener('input', () => {
@@ -810,7 +825,7 @@ $('#pi').addEventListener('input', () => {
   $('#pickArt').innerHTML = tile({ title: $('#pt').value || '?', art: pickArt });
   hookImgs($('#pickArt'));
 });
-['#pt', '#pa', '#pi', '#psync'].forEach(id => $(id).addEventListener('keydown', ev => { if (ev.key === 'Enter') savePick(); }));
+['#pt', '#pa', '#pi', '#pm', '#psync'].forEach(id => $(id).addEventListener('keydown', ev => { if (ev.key === 'Enter') savePick(); }));
 $('#pickBack').addEventListener('click', () => { hidePick(); q.focus(); });
 
 $('#saveManual').addEventListener('click', () => {
@@ -818,13 +833,17 @@ $('#saveManual').addEventListener('click', () => {
   const artist = $('#ma').value.trim();
   const syncFrom = $('#msync').value.trim();
   const art = imgUrl($('#mi').value);
+  const link = cleanLink($('#mm').value);
   if (!title) { $('#mt').focus(); return; }
-  setEntry(cur, { ym: cur, title, artist, art }, syncFrom);
+  setEntry(cur, { ym: cur, title, artist, art, link }, syncFrom);
 });
 
 $('#current').addEventListener('click', ev => {
   if (ev.target.id === 'del') setEntry(cur, null);
-  if (ev.target.id === 'edit' && getEntry(cur)) showPick(getEntry(cur).title, getEntry(cur).artist, getEntry(cur).art);
+  if (ev.target.id === 'edit' && getEntry(cur)) {
+    const e = getEntry(cur);
+    showPick(e.title, e.artist, e.art, playUrl(e));
+  }
 });
 
 let saving = false;
