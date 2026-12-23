@@ -51,8 +51,15 @@ padding:env(safe-area-inset-top,0px) 20px 0;border-bottom:1px solid var(--line)}
 font-variant-numeric:tabular-nums;border-bottom:2px solid transparent;margin-bottom:-1px}
 .years button[aria-current="true"]{color:var(--ink);font-weight:700;border-bottom-color:var(--accent)}
 
-.row{display:grid;grid-template-columns:63px minmax(0,1fr) auto;gap:16px;align-items:center;
-width:100%;padding:12px 0;border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;
+padding:12px 0;border-bottom:1px solid var(--line)}
+.row-main{display:grid;grid-template-columns:63px minmax(0,1fr);gap:16px;align-items:center;
+width:100%;min-width:0}
+.row-meta{display:flex;align-items:center;gap:8px;flex:none}
+.melon-play{display:grid;place-items:center;width:28px;height:28px;border-radius:999px;
+color:var(--sub);text-decoration:none;transition:color .15s ease,background .15s ease}
+.melon-play svg{width:12px;height:12px;display:block;transform:translateX(1px)}
+.melon-play:hover{color:var(--accent);background:var(--tile)}
 .art{width:63px;height:63px;border-radius:14px;background:var(--tile);overflow:hidden;
 display:grid;place-items:center;flex:none}
 .art img{width:100%;height:100%;object-fit:cover;display:block}
@@ -64,8 +71,8 @@ display:grid;place-items:center;flex:none}
 time{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .row.empty .t b{color:var(--sub);font-weight:400}
 .row.empty time{color:var(--sub)}
-.row:hover .t b{color:var(--accent)}
-.row.empty:hover .art.add{border-color:var(--accent);color:var(--accent)}
+.row-main:hover .t b{color:var(--accent)}
+.row.empty .row-main:hover .art.add{border-color:var(--accent);color:var(--accent)}
 
 /* bottom sheet */
 dialog{padding:0;border:0;background:var(--bg);color:var(--ink);width:100%;max-width:560px;
@@ -207,12 +214,19 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const ymLabel = ym => { const [y, m] = ym.split('-'); return `${y}. ${m}.`; };
 const first = t => [...String(t || '?')][0];
 
-const data = {};
-const charts = {};   // 연간차트: { "2026": [ {title,artist,art} | null, … 10칸 ] }
-let year = START_YEAR;
-let cur = null;      // 월 목록이면 '2026-07', 연간차트 칸이면 'c:2026:3'
+function melonUrl(e) {
+  if (!e) return '';
+  if (e.melonUrl) return e.melonUrl;
+  if (e.melonId) return `https://www.melon.com/song/detail.htm?songId=${encodeURIComponent(e.melonId)}`;
+  const q = encodeURIComponent(`${e.artist || ''} ${e.title || ''}`.trim());
+  return `https://www.melon.com/search/total/index.htm?q=${q}&section=&mwkLogType=T`;
+}
 
-/* 해당 연도 1~12월에 곡이 모두 들어 있는지 */
+const data = {};
+const charts = {};
+let year = START_YEAR;
+let cur = null;
+
 const yearFull = y => Array.from({ length: 12 }, (_, i) => data[`${y}-${pad(i + 1)}`]).every(e => e && e.title);
 const isChart = k => String(k).startsWith('c:');
 const chartKey = (y, r) => `c:${y}:${r}`;
@@ -244,7 +258,6 @@ function tile(e) {
   if (e.art) return `<span class="art"><img src="${esc(imgUrl(e.art))}" alt="" loading="lazy" referrerpolicy="no-referrer" data-t="${esc(e.title)}"></span>`;
   return `<span class="art"><span class="ph">${esc(first(e.title))}</span></span>`;
 }
-/* 구글 드라이브·구글 이미지 검색 링크는 이미지 파일 주소가 아니라서, 직접 이미지 주소로 바꿔줌 */
 function imgUrl(u) {
   u = String(u || '').trim();
   if (!u) return '';
@@ -274,11 +287,16 @@ function hookImgs(root) {
 function rowHtml(ym) {
   const e = data[ym];
   const label = `${ymLabel(ym)} ${e ? e.title + ', ' + e.artist : '추가'}`;
-  return `<li><button class="row${e ? '' : ' empty'}" data-ym="${ym}" aria-label="${esc(label)}">
-    ${tile(e)}
-    <span class="t"><b>${e ? esc(e.title) : '추가'}</b>${e ? `<span>${esc(e.artist)}</span>` : ''}</span>
-    <time>${ymLabel(ym)}</time>
-  </button></li>`;
+  const playBtn = e && e.title
+    ? `<a class="melon-play" href="${esc(melonUrl(e))}" target="_blank" rel="noopener noreferrer" aria-label="${esc(e.title)} 멜론에서 재생"><svg viewBox="0 0 12 14" fill="currentColor" aria-hidden="true"><path d="M1.5 1.1a.75.75 0 0 1 1.14-.64l8.6 5.4a.75.75 0 0 1 0 1.28l-8.6 5.4A.75.75 0 0 1 1.5 12.28V1.1Z"/></svg></a>`
+    : '';
+  return `<li><div class="row${e ? '' : ' empty'}">
+    <button class="row-main" type="button" data-ym="${ym}" aria-label="${esc(label)}">
+      ${tile(e)}
+      <span class="t"><b>${e ? esc(e.title) : '추가'}</b>${e ? `<span>${esc(e.artist)}</span>` : ''}</span>
+    </button>
+    <div class="row-meta"><time>${ymLabel(ym)}</time>${playBtn}</div>
+  </div></li>`;
 }
 
 function render() {
@@ -327,7 +345,7 @@ addEventListener('scroll', () => {
 $('#years').addEventListener('click', ev => {
   const b = ev.target.closest('[data-y]'); if (!b) return;
   const y = +b.dataset.y;
-  if (b.getAttribute('aria-current') === 'true' && yearFull(y)) openChart(y);   // 12곡이 모두 찬 연도만 차트가 열림
+  if (b.getAttribute('aria-current') === 'true' && yearFull(y)) openChart(y);
   else goYear(y, true);
 });
 
@@ -492,13 +510,12 @@ async function loadData() {
   if (!list) return false;
   const next = {};
   list.forEach(e => { next[e.ym] = e; });
-  const sig = m => Object.keys(m).sort().map(k => m[k].title + '|' + m[k].artist + '|' + m[k].art).join('\n');
+  const sig = m => Object.keys(m).sort().map(k => m[k].title + '|' + m[k].artist + '|' + m[k].art + '|' + (m[k].melonUrl || '') + '|' + (m[k].melonId || '')).join('\n');
   const changed = sig(next) !== sig(data);
   if (changed) { Object.keys(data).forEach(k => delete data[k]); Object.assign(data, next); }
   return changed;
 }
 
-/* 마지막으로 불러온 목록을 기기에 저장해 두고, 다음 접속 때 바로 보여줌 */
 const CK = 'pl-cache';
 function readCache() {
   try { const l = JSON.parse(localStorage.getItem(CK) || 'null'); return Array.isArray(l) && l.length ? l : null; } catch (e) { return null; }
@@ -592,7 +609,7 @@ $('#closePw').addEventListener('click', () => pw.close());
 pw.addEventListener('click', ev => { if (ev.target === pw) pw.close(); });
 
 $('#list').addEventListener('click', ev => {
-  const b = ev.target.closest('[data-ym]'); if (b) openDlg(b.dataset.ym);
+  const b = ev.target.closest('.row-main[data-ym]'); if (b) openDlg(b.dataset.ym);
 });
 
 /* ───────── 곡 선택 및 통합 검색/ID 조회 ───────── */
@@ -737,7 +754,6 @@ function showCands(list, status, done) {
   }
 }
 
-/* 연간차트: 메인 리스트(내 리스트)에서 먼저 찾고, 고르면 제목·가수·썸네일을 그대로 가져옴 */
 function searchLocal(v) {
   const norm = x => String(x || '').toLowerCase().replace(/\s+/g, '');
   const k = norm(v);
@@ -785,7 +801,8 @@ function savePick() {
   const artist = $('#pa').value.trim();
   const syncFrom = $('#psync').value.trim();
   if (!title) { $('#pt').focus(); return; }
-  setEntry(cur, { ym: cur, title, artist, art: imgUrl($('#pi').value) }, syncFrom);
+  const prev = getEntry(cur);
+  setEntry(cur, { ym: cur, title, artist, art: imgUrl($('#pi').value), melonUrl: prev?.melonUrl || '', melonId: prev?.melonId || '' }, syncFrom);
 }
 $('#pickSave').addEventListener('click', savePick);
 $('#pi').addEventListener('input', () => {
@@ -858,7 +875,6 @@ function leaderboard() {
   return Object.values(st).filter(o => o.count >= 2)
     .sort((a, b) => b.count - a.count || b.last.localeCompare(a.last));
 }
-/* 아래에서 올라오는 시트(리더보드·연간차트) 공통 동작: 뒤로가기로 닫기, 아래로 끌어서 닫기 */
 const sheets = [];
 function makeSheet(el, onOpen) {
   let pushed = false, closingByPop = false;
@@ -957,13 +973,11 @@ addEventListener('popstate', () => {
   if (self) { self.clearPop(); return; }
   const open = sheets.find(x => x.el.open);
   if (!open) return;
-  /* 시트 위에 곡 선택 창 등이 떠 있으면 그 창만 닫고, 시트의 뒤로가기 기록은 다시 채워 둠 */
   const top = [pw, dlg].find(d => d.open);
   if (top) { top.close(); history.pushState({ sheet: open.el.id }, ''); return; }
   open.close(true);
 });
 
-/* 리더보드 */
 const lb = $('#lb');
 const lbSheet = makeSheet(lb, () => {
   const rows = leaderboard();
@@ -973,7 +987,6 @@ const lbSheet = makeSheet(lb, () => {
 });
 $('#lbOpen').addEventListener('click', () => lbSheet.open());
 
-/* 연간차트 (활성화된 연도 탭을 한 번 더 누르면 열림) */
 const ch = $('#ch');
 let chYear = START_YEAR;
 function renderChart() {
@@ -990,10 +1003,9 @@ function renderChart() {
 }
 const chSheet = makeSheet(ch, renderChart);
 
-/* 올해의 가수: charts.json 의 "연도-artist" 값, 가수를 더블탭하면 수정 */
 const artistKey = y => `${y}-artist`;
 function renderChTitle() {
-  if (ch.open && $('#chTitle input')) return;   // 입력 중에는 다시 그리지 않음
+  if (ch.open && $('#chTitle input')) return;
   $('#chTitle').innerHTML = `${chYear}<span class="dot">•</span><span id="chArtist"${charts[artistKey(chYear)] ? '' : ' class="none"'}>${esc(charts[artistKey(chYear)] || '입력')}</span>`;
 }
 let lastTap = 0;
@@ -1062,7 +1074,6 @@ $('#chList').addEventListener('click', ev => {
   const b = ev.target.closest('[data-r]'); if (b) openDlg(chartKey(chYear, +b.dataset.r));
 });
 
-/* 전체 목록 txt 내려받기: 2016. 01.부터 곡이 있는 마지막 달까지 */
 $('#txtDown').addEventListener('click', () => {
   const keys = Object.keys(data).sort();
   if (!keys.length) return;
