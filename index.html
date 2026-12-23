@@ -116,22 +116,42 @@ background:var(--accent);color:var(--on-accent);font-weight:600;text-align:cente
 .btn.ghost{background:var(--tile);color:var(--ink)}
 .close{color:var(--sub);font-size:15px}
 .hint{margin:0 0 12px;color:var(--sub);font-size:14px}
-#txtDown{display:block;margin:20px -10px 0 auto;padding:10px;color:var(--sub);opacity:.35}
-#txtDown svg{display:block;width:22px;height:22px}
+.foot{display:flex;justify-content:flex-end;margin:20px -10px 0 0}
+#adminBtn,#txtDown{display:block;padding:10px;color:var(--sub);opacity:.35}
+#adminBtn svg,#txtDown svg{display:block;width:22px;height:22px}
+body.admin #adminBtn{color:var(--accent);opacity:1}
+body:not(.admin) .art.add,body:not(.admin) .row.empty .t,body:not(.admin) .ch-row.empty .t,
+body:not(.admin) #chArtist.none,body:not(.admin) #chTitle .dot:has(+ .none){visibility:hidden}
+body:not(.admin) .row-main,body:not(.admin) .ch-row,body:not(.admin) #chArtist{cursor:default}
 #chTitle .dot{font-size:.6em;vertical-align:.25em;margin:0 8px}
 #chArtist{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 #chTitle input{font:inherit;width:9em;max-width:60vw;padding:0;border:0;border-bottom:1.5px solid var(--accent);border-radius:0;background:none;outline:0}
 #chArtist.none{color:var(--sub);opacity:.5}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap">
 </head>
 <body>
+<div id="splash" style="position:fixed;inset:0;z-index:99999;background:#fff;display:flex;align-items:center;justify-content:center;transition:opacity .3s;touch-action:none"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTk4IDIxODYiPjxwYXRoIGZpbGw9IiMwMDAiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTI1My4wIDIxODEuMEMyMDguOSAyMTc3LjYgMTYyLjAgMjE2My41IDEyNS43IDIxNDIuOEM5MC44IDIxMjIuOCA2NC4wIDIwOTcuOSA0Mi42IDIwNjUuNUMyNC42IDIwMzguMyAxMy41IDIwMDkuMSA2LjkgMTk3MS41QzQuOSAxOTYwLjMgNC42IDE5NTUuMCA0LjYgMTkzMy4wQzQuNiAxOTExLjQgNC45IDE5MDUuMSA2LjkgMTg5Mi4wQzE3LjAgMTgyNC4wIDQ2LjUgMTc2My4xIDk4LjUgMTcwMi43QzE0Mi42IDE2NTEuNSAyMDcuOSAxNjAwLjAgMjgzLjIgMTU1Ni45QzMwNS40IDE1NDQuMyAzNjMuNCAxNTE1LjIgMzg1LjUgMTUwNS43QzQ0MS4xIDE0ODEuOCA0NjguMiAxNDcxLjQgNTMwLjAgMTQ1MC4yQzU4MS4yIDE0MzIuNiA2NjIuNSAxNDA4LjEgNzE4LjUgMTM5My40QzczMC4wIDEzOTAuMyA3NDQuNSAxMzg2LjUgNzUwLjUgMTM4NC45Qzc2OC45IDEzODAuMSA4MDcuMSAxMzcwLjEgODMzLjUgMTM2My4zQzg0OC42IDEzNTkuNSA4NTkuMiAxMzU2LjIgODYwLjIgMTM1NS4yQzg2My4xIDEzNTIuMiA4OTAuMCAxMjczLjYgOTE2LjkgMTE4OS4wQzkyMi45IDExNzAuMCA5MzEuMiAxMTQzLjkgOTM1LjMgMTEzMS4wQzk0OC40IDEwOTAuMSA5NTUuNiAxMDY3LjMgOTY0LjYgMTAzOC41Qzk2OS40IDEwMjMuMSA5NzUuMSAxMDA0LjkgOTc3LjIgOTk4LjBDOTc5LjQgOTkxLjEgOTg0LjUgOTc0LjIgOTg4LjYgOTYwLjVDOTkyLjcgOTQ2LjggMTAwMS4yIDkxOS4zIDEwMDcuNSA4OTkuNUMxMDIyLjggODUxLjEgMTA0Ny4wIDc3My42IDEwNTMuNSA3NTIuMEMxMDYwLjQgNzI5LjEgMTA2Ny40IDcwNi45IDEwNzYuNiA2NzguMEMxMDgwLjggNjY1LjEgMTA4Ny44IDY0My4yIDEwOTIuMiA2MjkuNUMxMTU3LjcgNDI0LjQgMTIwNS4yIDI5Ni41IDEyNTYuMCAxODguMEMxMjY1LjAgMTY4LjcgMTI3OC4zIDE0Mi43IDEyOTIuOSAxMTYuMEMxMzAyLjkgOTcuNCAxMzA2LjAgOTEuNSAxMzA2LjAgOTAuNEMxMzA2LjAgOTAuMSAxMzA1LjAgOTAuNCAxMzAzLjggOTEuMkMxMzAyLjUgOTIuMCAxMjk4LjggOTMuMCAxMjk1LjUgOTMuNEMxMjgyLjkgOTQuOSAxMjM0LjMgMTA1LjMgMTE4MC4wIDExOC4xQzEwODYuMSAxNDAuMiA5NzAuMyAxNzYuMiA4OTMuNiAyMDcuMEM4NDYuMyAyMjYuMCA4MTcuNyAyMzguOCA3ODAuMCAyNTcuNkM3MzkuOSAyNzcuNyA2OTMuMCAzMDQuNiA2NjguMCAzMjEuOUM2MzUuMiAzNDQuNSA2MjguMCAzNDkuOSA2MDQuMCAzNjkuMUM1NzQuNiAzOTIuNiA1MzguMiA0MjcuNyA1MTUuMCA0NTQuOEM0NzkuOCA0OTYuMSA0NTAuMCA1NDMuNCA0MzEuMiA1ODguMEM0MDUuOCA2NDguMiAzOTYuNiA3MDMuMSA0MDEuMCA3NjcuMEM0MDUuMSA4MjQuNSA0MjUuNCA4NzkuNyA0NTUuMiA5MTMuN0M0ODEuMyA5NDMuNiA1MTguMCA5NjQuMCA1NjEuNSA5NzIuOUM1NzcuNSA5NzYuMiA1ODIuMSA5NzcuOSA1ODQuMCA5ODEuNUM1OTAuNSA5OTMuNiA1NzIuOSAxMDA0LjkgNTQyLjUgMTAwOC4xQzUyOS40IDEwMDkuNSA1MDIuMSAxMDA4LjcgNDg3LjUgMTAwNi41QzQ1Ny40IDEwMDIuMCA0MjcuNyA5OTAuMiA0MDAuNyA5NzIuMUMzNzAuMyA5NTEuNyAzNDguMSA5MjkuNSAzMjguNyA5MDAuMEMzMjEuOCA4ODkuNCAzMDguOSA4NjQuNiAzMDQuOSA4NTQuMUMyOTYuNCA4MzEuNyAyOTEuNSA4MTQuMCAyODcuMyA3OTAuNUMyODQuNiA3NzUuMSAyODQuNSA3NzMuMiAyODQuNSA3NDEuNUMyODQuNSA3MTIuMSAyODQuOCA3MDYuOSAyODYuOCA2OTMuNUMyOTkuMSA2MTMuNSAzMjcuNyA1NDcuOSAzODIuMCA0NzUuNUM0MDAuNyA0NTAuNiA0MTcuNiA0MzEuMyA0NDMuMCA0MDYuMEM0NzMuNCAzNzUuNSA1MDEuMyAzNTEuNyA1MzguMSAzMjQuOUM1NjAuOCAzMDguMyA1NjEuOCAzMDcuNSA1ODAuNSAyOTUuM0M2NDEuNiAyNTUuMCA3MDguNCAyMTkuNiA3ODcuMiAxODUuN0M4NjQuMiAxNTIuNCA5MzkuMyAxMjYuNSAxMDQ5LjAgOTUuMUMxMDkyLjAgODIuOCAxMTcxLjQgNjIuNSAxMjQwLjUgNDYuMEMxMjc0LjAgMzguMCAxMzE4LjYgMjYuNiAxMzU5LjUgMTUuNUMxMzk4LjAgNS4xIDE0MDAuNiA0LjYgMTQxNC41IDQuNkMxNDI0LjggNC42IDE0MjcuMiA0LjkgMTQzMS42IDYuOEMxNDQ0LjUgMTIuNiAxNDUxLjMgMjYuNCAxNDQ3LjYgMzkuM0MxNDQ2LjEgNDQuNiAxNDQzLjMgNDguOCAxNDI1LjUgNzMuMkMxNDEyLjkgOTAuNCAxNDA4LjIgOTcuOSAxMzk2LjcgMTE4LjVDMTM3NS40IDE1Ni43IDEzNDMuOSAyMjYuNyAxMzI1LjAgMjc4LjBDMTMyMy41IDI4Mi4xIDEzMTguNCAyOTUuNyAxMzEzLjcgMzA4LjFDMTI4OC44IDM3NC4wIDEyNTQuMyA0NzYuOCAxMjIzLjUgNTc3LjBDMTIxNy42IDU5Ni4wIDEyMTIuMiA2MTMuNSAxMjExLjQgNjE2LjBDMTIxMC4wIDYyMC4wIDEyMDUuNCA2MzQuOCAxMTk4LjMgNjU3LjVDMTE5Ni45IDY2MS45IDExOTUuNSA2NjYuOSAxMTk1LjAgNjY4LjVDMTE5NC42IDY3MC4xIDExODguMyA2OTAuOSAxMTgxLjAgNzE0LjVDMTE2Ny4wIDc2MC4zIDExNjAuMCA3ODMuMCAxMTUyLjUgODA4LjBDMTE0OS45IDgxNi41IDExNDUuMSA4MzIuMCAxMTQxLjggODQyLjVDMTEzOC41IDg1My4wIDExMzMuMiA4NzAuMyAxMTMwLjAgODgxLjBDMTEyNi44IDg5MS43IDExMjIuOCA5MDUuMCAxMTIxLjAgOTEwLjVDMTExOS4zIDkxNi4wIDExMTUuOSA5MjYuOCAxMTEzLjYgOTM0LjVDMTExMS4yIDk0Mi4yIDExMDYuMiA5NTguMiAxMTAyLjUgOTcwLjBDMTA5OC44IDk4MS44IDEwOTIuNSAxMDAyLjMgMTA4OC4zIDEwMTUuNUMxMDg0LjIgMTAyOC43IDEwNzguMiAxMDQ3LjggMTA3NS4wIDEwNTguMEMxMDcxLjggMTA2OC4yIDEwNjYuOCAxMDgzLjkgMTA2NC4wIDEwOTMuMEMxMDU0LjcgMTEyMi43IDEwMzUuMiAxMTgzLjAgMTAwNS4yIDEyNzUuNUM5OTguNiAxMjk1LjggOTkyLjggMTMxNC4wIDk5Mi41IDEzMTUuOUM5OTEuOCAxMzE5LjAgOTkyLjAgMTMxOS4yIDk5My42IDEzMTguNUM5OTQuNyAxMzE4LjEgMTAwNS4yIDEzMTQuOSAxMDE3LjAgMTMxMS40QzExMDQuNyAxMjg1LjcgMTE4Mi45IDEyNTEuMSAxMjQzLjEgMTIxMS41QzEyNzEuOSAxMTkyLjYgMTI5MS4xIDExNzcuNiAxMzE3LjAgMTE1NC4wQzEzMzEuMiAxMTQxLjEgMTMzOS41IDExMzUuMCAxMzQzLjAgMTEzNS4wQzEzNDYuMiAxMTM1LjAgMTM1MC4zIDExMzcuNSAxMzUzLjggMTE0MS41QzEzNTkuOSAxMTQ4LjQgMTM1OS4zIDExNTMuNSAxMzUxLjMgMTE2NC43QzEzMzAuNCAxMTkzLjkgMTI4My40IDEyMzIuMSAxMjI1LjAgMTI2Ny4yQzExODEuNCAxMjkzLjQgMTExNS45IDEzMjMuNyAxMDU4LjUgMTM0NC4yQzEwMzcuNCAxMzUxLjggOTg5LjggMTM2Ny43IDk4NS45IDEzNjguNUM5NzkuNiAxMzY5LjggOTczLjQgMTM3My4wIDk3MS44IDEzNzUuOEM5NzAuOSAxMzc3LjMgOTY3LjIgMTM4Ni45IDk2My41IDEzOTcuMEM5NTkuOSAxNDA3LjIgOTU2LjEgMTQxNy44IDk1NS4wIDE0MjAuNUM5NTQuMCAxNDIzLjIgOTUxLjIgMTQzMC45IDk0OC45IDE0MzcuNUM4OTYuMSAxNTg5LjMgODI5LjAgMTczOC45IDc3MS4yIDE4MzMuNkM3MjEuNSAxOTE1LjEgNjc4LjUgMTk3MS42IDYyNy4zIDIwMjIuN0M1NzguMiAyMDcxLjggNTMyLjcgMjEwNS4yIDQ3NC41IDIxMzQuOUM0MjguMiAyMTU4LjYgMzc1LjcgMjE3NC42IDMyNi4wIDIxODAuMEMzMTMuMSAyMTgxLjUgMjY3LjEgMjE4Mi4xIDI1My4wIDIxODEuMFpNMzI4LjAgMjExNC41QzM2NC4zIDIxMDguOSA0MDEuMCAyMDk1LjIgNDQwLjYgMjA3Mi41QzQ5NC4xIDIwNDEuNyA1NDkuOCAxOTg4LjggNjAwLjIgMTkyMS4wQzYzNS4wIDE4NzQuMCA2NzQuMiAxODA5LjMgNzA1LjUgMTc0Ny4wQzcyNC42IDE3MDkuMCA3NjYuMiAxNjE2LjMgNzc5LjggMTU4MS41Qzc4NC4yIDE1NzAuMSA4MDEuMyAxNTI1LjAgODA3LjIgMTUwOS4wQzgwOS45IDE1MDEuNiA4MTIuOCAxNDkzLjcgODEzLjcgMTQ5MS41QzgxNS45IDE0ODUuOCA4MzcuNiAxNDIyLjIgODM5LjQgMTQxNi4xTDg0MC45IDE0MTEuMSA4MzcuNyAxNDExLjdDODI2LjAgMTQxMy45IDcwNS40IDE0NDguMiA2NjEuNSAxNDYxLjdDNjIzLjEgMTQ3My41IDU3MC4yIDE0OTEuOSA1MzMuMCAxNTA2LjNDNTEzLjQgMTUxMy45IDQ3MC45IDE1MzEuOSA0NTQuMiAxNTM5LjZDNDUwLjEgMTU0MS41IDQ0Ni43IDE1NDMuMCA0NDYuNSAxNTQzLjBDNDQ2LjMgMTU0My4wIDQzNS4yIDE1NDguMyA0MjEuNyAxNTU0LjlDMzM3LjUgMTU5NS44IDI2OS4zIDE2NDMuMyAyMTYuNCAxNjk4LjFDMTY0LjggMTc1MS40IDEzMi45IDE4MDguOCAxMTkuMCAxODczLjVDMTE1LjUgMTg4OS43IDExNC4wIDE5MDUuMyAxMTQuMCAxOTI0LjZDMTE0LjAgMTk0Ni41IDExNS4yIDE5NTkuNCAxMTguNiAxOTc2LjBDMTI2LjYgMjAxNC4yIDE0Mi4xIDIwNDQuMyAxNjYuNCAyMDY4LjZDMTk0LjggMjA5Ny4wIDIyNy44IDIxMTEuNCAyNzUuNSAyMTE2LjRDMjgzLjkgMjExNy4zIDMxNy45IDIxMTYuMCAzMjguMCAyMTE0LjVaTTE3MjQuNSAxNTQxLjRDMTY4Ni43IDE1MzUuNiAxNjU1LjQgMTUyMS40IDE2MzQuNSAxNTAwLjVDMTYwNi4yIDE0NzIuNCAxNTk3LjEgMTQzMC4wIDE2MTIuNSAxMzk4LjVDMTYyNC42IDEzNzMuNyAxNjUyLjQgMTM2MS44IDE2NjYuOCAxMzc1LjNDMTY3MS45IDEzODAuMCAxNjcyLjMgMTM4Mi4xIDE2NzAuNSAxMzk0LjNDMTY2Ny45IDE0MTEuNSAxNjY4LjIgMTQyNS41IDE2NzEuNCAxNDM2LjVDMTY4Mi4wIDE0NzMuMCAxNzA3LjggMTQ5My41IDE3NDcuNSAxNDk3LjBDMTgwNy44IDE1MDIuMyAxODU2LjggMTQ2NS4xIDE4NzkuNCAxMzk3LjBDMTg4Ni45IDEzNzQuMyAxODg4LjUgMTM2Mi41IDE4ODguNSAxMzI5LjBDMTg4OC41IDEyOTYuNyAxODg3LjUgMTI4Ni4wIDE4ODIuNCAxMjYyLjhDMTg3Ni41IDEyMzUuOSAxODY3LjcgMTIwNy4wIDE4NTIuNyAxMTY1LjRDMTgzMi4xIDExMDguNCAxODE2LjYgMTA1MC40IDE4MTUuMiAxMDI1LjhDMTgxNS4wIDEwMjAuNCAxODE0LjUgMTAxNi4wIDE4MTQuMSAxMDE2LjBDMTgxMy44IDEwMTYuMSAxODExLjcgMTAxOC45IDE4MDkuNSAxMDIyLjNDMTc4Ny4yIDEwNTcuNCAxNzQ2LjYgMTExNS43IDE3MjIuMiAxMTQ3LjlDMTY4MC4xIDEyMDMuNiAxNjUyLjMgMTIzNi40IDE2MTcuNSAxMjcxLjlDMTU4MC42IDEzMDkuNSAxNTU4LjMgMTMyNC4zIDE1NDcuMiAxMzE4LjZDMTU0My4yIDEzMTYuNSAxNTM5LjUgMTMxMS42IDE1MzcuOSAxMzA2LjJDMTUzNS40IDEyOTcuNiAxNTM2LjAgMTI5Ni44IDE1NjkuNSAxMjYzLjBDMTYxNi42IDEyMTUuNiAxNjM4LjcgMTE5MC41IDE2NzkuOSAxMTM3LjVDMTcxNC4xIDEwOTMuNSAxNzU3LjcgMTAzMC43IDE3ODIuNSA5ODkuNUMxNzk0LjMgOTY5LjggMTgwNC41IDk1Mi4xIDE4MDYuNiA5NDcuNUMxODA3LjkgOTQ0LjggMTgxMC41IDkzNC42IDE4MTIuNSA5MjUuMEMxODE2LjIgOTA2LjkgMTgyMi4yIDg4NS4wIDE4MjYuNiA4NzMuMkMxODQyLjAgODMyLjIgMTg3NS4zIDgwMC4zIDE5MTEuNyA3OTEuOUMxOTE5LjIgNzkwLjIgMTkyMy4xIDc4OS45IDE5MzIuNyA3OTAuMkMxOTUwLjkgNzkwLjkgMTk2MC45IDc5NS44IDE5NjguMCA4MDcuNkMxOTcxLjEgODEyLjcgMTk3MS41IDgxNC4yIDE5NzEuNCA4MjAuMEMxOTcxLjMgODMyLjkgMTk2NS41IDg0Mi43IDE5NDYuNyA4NjIuMUMxOTE3LjAgODkyLjcgMTkwNi4zIDkxMi41IDE5MDEuOSA5NDUuMEMxOTAwLjMgOTU2LjggMTkwMS4zIDk4Mi42IDE5MDQuMCA5OTcuMEMxOTEwLjggMTAzMy45IDE5MjEuNyAxMDY2LjMgMTk1OS4yIDExNjAuMEMxOTc5LjIgMTIwOS44IDE5OTAuNyAxMjU1LjMgMTk5My4wIDEyOTMuMEMxOTk1LjggMTM0MC44IDE5ODguNCAxMzgxLjMgMTk3MC4wIDE0MTguMUMxOTUyLjIgMTQ1My44IDE5MjkuMyAxNDc5LjkgMTg5NS41IDE1MDIuOUMxODY0LjQgMTUyNC4xIDE4MzUuNyAxNTM0LjggMTc5My41IDE1NDEuMEMxNzc2LjUgMTU0My40IDE3MzkuMiAxNTQzLjcgMTcyNC41IDE1NDEuNFpNMTU3OS40IDU2Ny45QzE1NzcuMCA1NjYuNyAxNTc0LjAgNTYyLjAgMTU3NC4wIDU1OS4zQzE1NzQuMCA1NTUuOSAxNTc3LjAgNTUzLjAgMTU4OC4zIDU0NS41QzE2MzAuMSA1MTcuNyAxNjYwLjYgNDgxLjYgMTY4MS41IDQzNS4wQzE2OTQuNCA0MDYuMiAxNzAxLjMgMzcwLjIgMTY5Ny40IDM1MS4yQzE2OTcuMSAzNDkuNSAxNjk2LjMgMzQ5LjAgMTY5My42IDM0OS4wQzE2ODguMiAzNDkuMCAxNjczLjAgMzQ2LjEgMTY2Ni41IDM0My44QzE2NDYuNCAzMzYuOCAxNjMwLjEgMzIyLjUgMTYyMi4xIDMwNC45QzE2MTcuMSAyOTMuOSAxNjE1LjcgMjg2LjggMTYxNS43IDI3My4wQzE2MTUuOCAyNDYuOCAxNjI1LjQgMjI0LjIgMTY0My4wIDIwOS4xQzE2NTcuNiAxOTYuNSAxNjcxLjUgMTkxLjIgMTY5Mi4wIDE5MC4zQzE3MTIuMCAxODkuNCAxNzI1LjIgMTkyLjQgMTczOS45IDIwMC45QzE3NjAuMCAyMTIuNyAxNzc0LjQgMjMzLjcgMTc4MS42IDI2MS44QzE3ODYuNiAyODEuNCAxNzg1LjkgMzEzLjQgMTc4MC4wIDMzOC4wQzE3NjAuMSA0MjAuMCAxNzAzLjMgNDk4LjYgMTYzMC45IDU0NC42QzE2MTYuMCA1NTQuMCAxNTk4LjcgNTYzLjEgMTU4OS40IDU2Ni41QzE1ODEuNyA1NjkuMyAxNTgyLjIgNTY5LjIgMTU3OS40IDU2Ny45WiIvPjwvc3ZnPg==" alt="J's" style="width:160px;max-width:45vw;height:auto"><button id="enter" type="button" style="position:absolute;right:24px;bottom:calc(24px + env(safe-area-inset-bottom));padding:10px;border:0;background:none;color:#000;font:700 16px 'Nanum Myeongjo',AppleMyungjo,Batang,serif;cursor:pointer;visibility:hidden">Playlist →</button></div>
+<script>
+function readySplash() { const b = document.getElementById('enter'); if (b) b.style.visibility = 'visible'; } // 로딩이 끝나면 버튼 표시
+setTimeout(readySplash, 8000); // 네트워크 문제나 오류가 있어도 8초 뒤에는 버튼 표시
+document.getElementById('enter').addEventListener('click', () => {
+  const s = document.getElementById('splash');
+  s.style.opacity = '0';
+  s.style.pointerEvents = 'none';
+  setTimeout(() => s.remove(), 300);
+});
+</script>
 <main class="wrap">
 <header class="top">
 <div class="titlebar"><h1 id="siteTitle">J's Playlist</h1><button class="lb-btn" id="lbOpen" aria-label="Leaderboard"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2" y="14" width="6" height="7" rx="1"/><rect x="9" y="5" width="6" height="16" rx="1"/><rect x="16" y="11" width="6" height="10" rx="1"/></svg></button></div>
 <nav class="years" id="years" aria-label="연도"></nav>
 </header>
 <div id="list"></div>
+<div class="foot">
+<button id="adminBtn" type="button" aria-label="관리자 모드" aria-pressed="false" title="관리자 모드"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg></button>
 <button id="txtDown" aria-label="txt로 내려받기" title="txt로 내려받기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg></button>
+</div>
 </main>
 
 <dialog id="dlg" aria-labelledby="dTitle">
@@ -188,6 +208,18 @@ background:var(--accent);color:var(--on-accent);font-weight:600;text-align:cente
 <h2 id="chTitle"></h2>
 </div>
 <ol id="chList" style="list-style:none;margin:0;padding:0"></ol>
+</div>
+</dialog>
+
+<dialog id="adm" aria-labelledby="admTitle">
+<div class="sheet">
+<div class="sheet-head">
+<h2 id="admTitle">관리자 모드</h2>
+<button class="close" id="admClose">닫기</button>
+</div>
+<label class="field"><span>비밀번호</span><input id="admIn" type="password" inputmode="numeric" autocomplete="off"></label>
+<p class="hint" id="admMsg" role="status" style="margin:10px 0 0"></p>
+<button class="btn" id="admOk">확인</button>
 </div>
 </dialog>
 
@@ -587,6 +619,29 @@ async function loadCharts() {
   }
 }
 
+/* 관리자 모드 (새로고침하면 해제) */
+const ADMIN_PW = '486';
+const adm = $('#adm');
+let admin = false;
+function setAdmin(on) {
+  admin = on;
+  document.body.classList.toggle('admin', on);
+  $('#adminBtn').setAttribute('aria-pressed', String(on));
+}
+function tryAdmin() {
+  if ($('#admIn').value !== ADMIN_PW) { $('#admMsg').textContent = '비밀번호가 맞지 않아요.'; return; }
+  adm.close(); setAdmin(true);
+}
+$('#adminBtn').addEventListener('click', () => {
+  if (admin) { setAdmin(false); return; }
+  $('#admIn').value = ''; $('#admMsg').textContent = '';
+  adm.showModal(); $('#admIn').focus();
+});
+$('#admOk').addEventListener('click', tryAdmin);
+$('#admIn').addEventListener('keydown', ev => { if (ev.key === 'Enter') tryAdmin(); });
+$('#admClose').addEventListener('click', () => adm.close());
+adm.addEventListener('click', ev => { if (ev.target === adm) adm.close(); });
+
 /* 토큰 입력 */
 const pw = $('#pw');
 let after = null;
@@ -651,6 +706,7 @@ function hidePick() {
   $('#current').hidden = false;
 }
 function openDlg(ym) {
+  if (!admin) return;
   cur = ym;
   hidePick();
   const chart = isChart(ym);
@@ -1029,7 +1085,7 @@ function renderChTitle() {
 }
 let lastTap = 0;
 $('#chTitle').addEventListener('click', ev => {
-  if (ev.target.id !== 'chArtist') return;
+  if (!admin || ev.target.id !== 'chArtist') return;
   const now = Date.now();
   if (now - lastTap > 400) { lastTap = now; return; }
   lastTap = 0;
@@ -1122,6 +1178,13 @@ scrollTo(0, 0);
 loadData().then(changed => {
   if (!changed && cached) return;
   const y = scrollY; render(); scrollTo(0, y);
+}).finally(() => {
+  // 첫 화면에 보이는 썸네일과 폰트까지 준비되면 버튼 표시
+  const imgs = [...document.querySelectorAll('#list img')].filter(i => i.getBoundingClientRect().top < innerHeight);
+  Promise.all([document.fonts.ready, ...imgs.map(i => i.complete ? null : new Promise(r => {
+    i.addEventListener('load', r, { once: true });
+    i.addEventListener('error', r, { once: true });
+  }))]).then(readySplash);
 });
 </script>
 </body>
