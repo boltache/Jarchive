@@ -231,8 +231,8 @@ function cleanLink(raw) {
 }
 
 function playUrl(e) {
-  if (!e) return '';
-  return cleanLink(e.link || e.melonUrl || '');
+  if (!e) return PLAYLIST_URL;
+  return cleanLink(e.link || e.melonUrl || '') || PLAYLIST_URL;
 }
 
 const data = {};
@@ -301,7 +301,7 @@ function rowHtml(ym) {
   const e = data[ym];
   const label = `${ymLabel(ym)} ${e ? e.title + ', ' + e.artist : '추가'}`;
   const href = playUrl(e);
-  const playBtn = e && e.title && href
+  const playBtn = e && e.title
     ? `<a class="melon-play" href="${esc(href)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(e.title)} 재생 링크 열기"><svg viewBox="0 0 12 14" fill="currentColor" aria-hidden="true"><path d="M1.5 1.1a.75.75 0 0 1 1.14-.64l8.6 5.4a.75.75 0 0 1 0 1.28l-8.6 5.4A.75.75 0 0 1 1.5 12.28V1.1Z"/></svg></a>`
     : '';
   return `<li><div class="row${e ? '' : ' empty'}">
@@ -842,7 +842,7 @@ $('#current').addEventListener('click', ev => {
   if (ev.target.id === 'del') setEntry(cur, null);
   if (ev.target.id === 'edit' && getEntry(cur)) {
     const e = getEntry(cur);
-    showPick(e.title, e.artist, e.art, playUrl(e));
+    showPick(e.title, e.artist, e.art, cleanLink(e.link || e.melonUrl || ''));
   }
 });
 
